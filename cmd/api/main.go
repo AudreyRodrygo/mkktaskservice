@@ -13,11 +13,17 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chimw "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-playground/validator/v10"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/config"
+	"github.com/Audrey_Rodrygo/mkktaskservice/internal/handler"
+	appmw "github.com/Audrey_Rodrygo/mkktaskservice/internal/middleware"
+	mysqlrepo "github.com/Audrey_Rodrygo/mkktaskservice/internal/repository/mysql"
+	"github.com/Audrey_Rodrygo/mkktaskservice/internal/service"
+	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/jwt"
 )
 
 func main() {
@@ -59,15 +65,33 @@ func main() {
 	}
 	log.Println("connected to Redis")
 
+	// сборка слоев: repo -> service -> handler
+	tokens := jwt.NewManager(cfg.JWT.Secret, cfg.JWT.TTL)
+	validate := validator.New()
+
+	userRepo := mysqlrepo.NewUserRepo(db)
+	authService := service.NewAuthService(userRepo, tokens)
+	authHandler := handler.NewAuthHandler(authService, validate)
+
 	router := chi.NewRouter()
-	router.Use(middleware.RequestID)
-	router.Use(middleware.RealIP)
-	router.Use(middleware.Logger)
-	router.Use(middleware.Recoverer)
+	router.Use(chimw.RequestID)
+	router.Use(chimw.RealIP)
+	router.Use(chimw.Logger)
+	router.Use(chimw.Recoverer)
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("ok"))
+	})
+
+	router.Route("/api/v1", func(api chi.Router) {
+		api.Post("/register", authHandler.Register)
+		api.Post("/login", authHandler.Login)
+
+		// все что ниже — только с токеном
+		api.Group(func(private chi.Router) {
+			private.Use(appmw.Auth(tokens))
+		})
 	})
 
 	srv := &http.Server{
