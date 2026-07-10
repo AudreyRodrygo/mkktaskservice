@@ -23,6 +23,7 @@ import (
 	appmw "github.com/Audrey_Rodrygo/mkktaskservice/internal/middleware"
 	mysqlrepo "github.com/Audrey_Rodrygo/mkktaskservice/internal/repository/mysql"
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/service"
+	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/email"
 	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/jwt"
 )
 
@@ -70,8 +71,15 @@ func main() {
 	validate := validator.New()
 
 	userRepo := mysqlrepo.NewUserRepo(db)
+	teamRepo := mysqlrepo.NewTeamRepo(db)
+
+	emailSender := email.NewBreakerSender(email.MockSender{})
+
 	authService := service.NewAuthService(userRepo, tokens)
+	teamService := service.NewTeamService(teamRepo, userRepo, emailSender)
+
 	authHandler := handler.NewAuthHandler(authService, validate)
+	teamHandler := handler.NewTeamHandler(teamService, validate)
 
 	router := chi.NewRouter()
 	router.Use(chimw.RequestID)
@@ -91,6 +99,10 @@ func main() {
 		// все что ниже — только с токеном
 		api.Group(func(private chi.Router) {
 			private.Use(appmw.Auth(tokens))
+
+			private.Post("/teams", teamHandler.Create)
+			private.Get("/teams", teamHandler.List)
+			private.Post("/teams/{id}/invite", teamHandler.Invite)
 		})
 	})
 

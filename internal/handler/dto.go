@@ -20,3 +20,18 @@ type loginRequest struct {
 type loginResponse struct {
 	Token string `json:"token"`
 }
+
+type createTeamRequest struct {
+	Name string `json:"name" validate:"required,min=1,max=255"`
+}
+
+type teamResponse struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Role string `json:"role"`
+}
+
+type inviteRequest struct {
+	Email string `json:"email" validate:"required,email"`
+	Role  string `json:"role" validate:"omitempty,oneof=member admin"`
+}
