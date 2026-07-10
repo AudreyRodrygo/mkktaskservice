@@ -45,7 +45,15 @@ func Metrics(next http.Handler) http.Handler {
 			path = "unknown"
 		}
 
-		requestsTotal.WithLabelValues(r.Method, path, strconv.Itoa(ww.Status())).Inc()
-		requestDuration.WithLabelValues(r.Method, path).Observe(time.Since(start).Seconds())
+		method := r.Method
+		switch method {
+		case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch,
+			http.MethodDelete, http.MethodHead, http.MethodOptions:
+		default:
+			method = "other" // не плодим метки на мусорные методы
+		}
+
+		requestsTotal.WithLabelValues(method, path, strconv.Itoa(ww.Status())).Inc()
+		requestDuration.WithLabelValues(method, path).Observe(time.Since(start).Seconds())
 	})
 }

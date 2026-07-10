@@ -91,6 +91,7 @@ func main() {
 	statsHandler := handler.NewStatsHandler(statsService)
 
 	rateLimiter := appmw.NewRateLimiter(cfg.RateLimit.RequestsPerMinute)
+	authLimiter := appmw.NewRateLimiter(20) // жестче: защита логина от перебора
 
 	router := chi.NewRouter()
 	router.Use(chimw.RequestID)
@@ -106,8 +107,11 @@ func main() {
 	router.Handle("/metrics", promhttp.Handler())
 
 	router.Route("/api/v1", func(api chi.Router) {
-		api.Post("/register", authHandler.Register)
-		api.Post("/login", authHandler.Login)
+		api.Group(func(public chi.Router) {
+			public.Use(authLimiter.Middleware) // по IP, токена еще нет
+			public.Post("/register", authHandler.Register)
+			public.Post("/login", authHandler.Login)
+		})
 
 		// все что ниже — только с токеном; лимит после auth, чтобы считать по user id
 		api.Group(func(private chi.Router) {
