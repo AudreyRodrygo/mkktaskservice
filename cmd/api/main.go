@@ -72,14 +72,18 @@ func main() {
 
 	userRepo := mysqlrepo.NewUserRepo(db)
 	teamRepo := mysqlrepo.NewTeamRepo(db)
+	taskRepo := mysqlrepo.NewTaskRepo(db)
+	commentRepo := mysqlrepo.NewCommentRepo(db)
 
 	emailSender := email.NewBreakerSender(email.MockSender{})
 
 	authService := service.NewAuthService(userRepo, tokens)
 	teamService := service.NewTeamService(teamRepo, userRepo, emailSender)
+	taskService := service.NewTaskService(taskRepo, teamRepo, commentRepo, service.NoopTaskCache{})
 
 	authHandler := handler.NewAuthHandler(authService, validate)
 	teamHandler := handler.NewTeamHandler(teamService, validate)
+	taskHandler := handler.NewTaskHandler(taskService, validate)
 
 	router := chi.NewRouter()
 	router.Use(chimw.RequestID)
@@ -103,6 +107,13 @@ func main() {
 			private.Post("/teams", teamHandler.Create)
 			private.Get("/teams", teamHandler.List)
 			private.Post("/teams/{id}/invite", teamHandler.Invite)
+
+			private.Post("/tasks", taskHandler.Create)
+			private.Get("/tasks", taskHandler.List)
+			private.Put("/tasks/{id}", taskHandler.Update)
+			private.Get("/tasks/{id}/history", taskHandler.History)
+			private.Post("/tasks/{id}/comments", taskHandler.AddComment)
+			private.Get("/tasks/{id}/comments", taskHandler.ListComments)
 		})
 	})
 

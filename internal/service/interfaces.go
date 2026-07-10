@@ -20,3 +20,23 @@ type TeamRepository interface {
 	RoleInTeam(ctx context.Context, teamID, userID int64) (domain.Role, error)
 	AddMember(ctx context.Context, teamID, userID int64, role domain.Role) error
 }
+
+type TaskRepository interface {
+	Create(ctx context.Context, t *domain.Task) (int64, error)
+	GetByID(ctx context.Context, id int64) (*domain.Task, error)
+	Update(ctx context.Context, t *domain.Task, history []domain.TaskHistory) error
+	List(ctx context.Context, f domain.TaskFilter) ([]domain.Task, int64, error)
+	History(ctx context.Context, taskID int64) ([]domain.TaskHistory, error)
+}
+
+type CommentRepository interface {
+	Create(ctx context.Context, c *domain.TaskComment) (int64, error)
+	ListByTask(ctx context.Context, taskID int64, page, pageSize int) ([]domain.TaskComment, error)
+}
+
+// TaskCache — кеш списков задач; реализация может быть no-op
+type TaskCache interface {
+	GetList(ctx context.Context, f domain.TaskFilter) ([]domain.Task, int64, bool)
+	SetList(ctx context.Context, f domain.TaskFilter, tasks []domain.Task, total int64)
+	InvalidateTeam(ctx context.Context, teamID int64)
+}

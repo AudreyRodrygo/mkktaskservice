@@ -17,13 +17,13 @@ type Task struct {
 }
 
 type TaskHistory struct {
-	ID          int64
-	TaskID      int64
-	FieldCanged string
-	ChangedAt   *int64
-	ChangedBy   *int64
-	OldValue    *string
-	NewValue    *string
+	ID           int64
+	TaskID       int64
+	ChangedBy    *int64
+	FieldChanged string
+	OldValue     *string
+	NewValue     *string
+	ChangedAt    time.Time
 }
 
 type TaskComment struct {
@@ -33,4 +33,18 @@ type TaskComment struct {
 	Content   string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+const (
+	TaskStatusTodo       = "todo"
+	TaskStatusInProgress = "in_progress"
+	TaskStatusDone       = "done"
+)
+
+type TaskFilter struct {
+	TeamID     int64
+	Status     *string
+	AssigneeID *int64
+	Page       int
+	PageSize   int
 }
