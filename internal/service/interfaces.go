@@ -41,8 +41,9 @@ type TaskCache interface {
 	InvalidateTeam(ctx context.Context, teamID int64)
 }
 
+// отчеты всегда ограничены командами вызывающего — чужие данные не отдаем
 type StatsRepository interface {
-	TeamSummary(ctx context.Context) ([]domain.TeamSummary, error)
-	TopCreators(ctx context.Context) ([]domain.TopCreator, error)
-	InvalidAssignees(ctx context.Context) ([]domain.InvalidAssignee, error)
+	TeamSummary(ctx context.Context, userID int64) ([]domain.TeamSummary, error)
+	TopCreators(ctx context.Context, userID int64) ([]domain.TopCreator, error)
+	InvalidAssignees(ctx context.Context, userID int64) ([]domain.InvalidAssignee, error)
 }

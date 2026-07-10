@@ -19,7 +19,7 @@ func NewStatsRepo(db *sql.DB) *StatsRepo {
 // а) JOIN 3 таблиц + агрегация: команда, участники, done за 7 дней.
 // Дата в CASE, а не в WHERE — иначе LEFT JOIN потеряет команды без задач.
 // COUNT(DISTINCT ...) — против задвоения из-за перемножения JOIN.
-func (r *StatsRepo) TeamSummary(ctx context.Context) ([]domain.TeamSummary, error) {
+func (r *StatsRepo) TeamSummary(ctx context.Context, userID int64) ([]domain.TeamSummary, error) {
 	const query = `
 		SELECT
 			t.id,
@@ -32,10 +32,11 @@ func (r *StatsRepo) TeamSummary(ctx context.Context) ([]domain.TeamSummary, erro
 		FROM teams t
 		LEFT JOIN team_members tm ON tm.team_id = t.id
 		LEFT JOIN tasks tk ON tk.team_id = t.id
+		WHERE t.id IN (SELECT team_id FROM team_members WHERE user_id = ?)
 		GROUP BY t.id, t.name
 		ORDER BY t.id`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := r.db.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("team summary: %w", err)
 	}
@@ -57,12 +58,13 @@ func (r *StatsRepo) TeamSummary(ctx context.Context) ([]domain.TeamSummary, erro
 
 // б) CTE + оконная функция: топ-3 автора задач в каждой команде за месяц.
 // ROW_NUMBER считается после GROUP BY, tie-breaker по user_id для стабильного порядка.
-func (r *StatsRepo) TopCreators(ctx context.Context) ([]domain.TopCreator, error) {
+func (r *StatsRepo) TopCreators(ctx context.Context, userID int64) ([]domain.TopCreator, error) {
 	const query = `
 		WITH counts AS (
 			SELECT team_id, created_by, COUNT(*) AS cnt
 			FROM tasks
 			WHERE created_at >= NOW() - INTERVAL 1 MONTH
+			  AND team_id IN (SELECT team_id FROM team_members WHERE user_id = ?)
 			GROUP BY team_id, created_by
 		),
 		ranked AS (
@@ -78,7 +80,7 @@ func (r *StatsRepo) TopCreators(ctx context.Context) ([]domain.TopCreator, error
 		WHERE r.rn <= 3
 		ORDER BY r.team_id, r.rn`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := r.db.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("top creators: %w", err)
 	}
@@ -100,11 +102,12 @@ func (r *StatsRepo) TopCreators(ctx context.Context) ([]domain.TopCreator, error
 
 // в) анти-джойн: задачи, где исполнитель не член команды задачи.
 // NOT EXISTS вместо NOT IN — NOT IN ломается на NULL.
-func (r *StatsRepo) InvalidAssignees(ctx context.Context) ([]domain.InvalidAssignee, error) {
+func (r *StatsRepo) InvalidAssignees(ctx context.Context, userID int64) ([]domain.InvalidAssignee, error) {
 	const query = `
 		SELECT tk.id, tk.title, tk.team_id, tk.assignee_id
 		FROM tasks tk
 		WHERE tk.assignee_id IS NOT NULL
+		  AND tk.team_id IN (SELECT team_id FROM team_members WHERE user_id = ?)
 		  AND NOT EXISTS (
 			SELECT 1
 			FROM team_members tm
@@ -112,7 +115,7 @@ func (r *StatsRepo) InvalidAssignees(ctx context.Context) ([]domain.InvalidAssig
 		  )
 		ORDER BY tk.id`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := r.db.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid assignees: %w", err)
 	}

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/Audrey_Rodrygo/mkktaskservice/internal/middleware"
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/service"
 	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/httpx"
 )
@@ -16,7 +17,7 @@ func NewStatsHandler(stats *service.StatsService) *StatsHandler {
 }
 
 func (h *StatsHandler) TeamSummary(w http.ResponseWriter, r *http.Request) {
-	items, err := h.stats.TeamSummary(r.Context())
+	items, err := h.stats.TeamSummary(r.Context(), middleware.UserID(r.Context()))
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
@@ -33,7 +34,7 @@ func (h *StatsHandler) TeamSummary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *StatsHandler) TopCreators(w http.ResponseWriter, r *http.Request) {
-	items, err := h.stats.TopCreators(r.Context())
+	items, err := h.stats.TopCreators(r.Context(), middleware.UserID(r.Context()))
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
@@ -50,7 +51,7 @@ func (h *StatsHandler) TopCreators(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *StatsHandler) InvalidAssignees(w http.ResponseWriter, r *http.Request) {
-	items, err := h.stats.InvalidAssignees(r.Context())
+	items, err := h.stats.InvalidAssignees(r.Context(), middleware.UserID(r.Context()))
 	if err != nil {
 		httpx.WriteError(w, err)
 		return
