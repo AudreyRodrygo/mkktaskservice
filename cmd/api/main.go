@@ -16,6 +16,7 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-playground/validator/v10"
 	_ "github.com/go-sql-driver/mysql"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/config"
@@ -89,24 +90,29 @@ func main() {
 	taskHandler := handler.NewTaskHandler(taskService, validate)
 	statsHandler := handler.NewStatsHandler(statsService)
 
+	rateLimiter := appmw.NewRateLimiter(cfg.RateLimit.RequestsPerMinute)
+
 	router := chi.NewRouter()
 	router.Use(chimw.RequestID)
 	router.Use(chimw.RealIP)
 	router.Use(chimw.Logger)
 	router.Use(chimw.Recoverer)
+	router.Use(appmw.Metrics)
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("ok"))
 	})
+	router.Handle("/metrics", promhttp.Handler())
 
 	router.Route("/api/v1", func(api chi.Router) {
 		api.Post("/register", authHandler.Register)
 		api.Post("/login", authHandler.Login)
 
-		// все что ниже — только с токеном
+		// все что ниже — только с токеном; лимит после auth, чтобы считать по user id
 		api.Group(func(private chi.Router) {
 			private.Use(appmw.Auth(tokens))
+			private.Use(rateLimiter.Middleware)
 
 			private.Post("/teams", teamHandler.Create)
 			private.Get("/teams", teamHandler.List)
