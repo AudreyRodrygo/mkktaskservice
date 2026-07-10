@@ -80,10 +80,12 @@ func main() {
 	authService := service.NewAuthService(userRepo, tokens)
 	teamService := service.NewTeamService(teamRepo, userRepo, emailSender)
 	taskService := service.NewTaskService(taskRepo, teamRepo, commentRepo, service.NoopTaskCache{})
+	statsService := service.NewStatsService(mysqlrepo.NewStatsRepo(db))
 
 	authHandler := handler.NewAuthHandler(authService, validate)
 	teamHandler := handler.NewTeamHandler(teamService, validate)
 	taskHandler := handler.NewTaskHandler(taskService, validate)
+	statsHandler := handler.NewStatsHandler(statsService)
 
 	router := chi.NewRouter()
 	router.Use(chimw.RequestID)
@@ -114,6 +116,10 @@ func main() {
 			private.Get("/tasks/{id}/history", taskHandler.History)
 			private.Post("/tasks/{id}/comments", taskHandler.AddComment)
 			private.Get("/tasks/{id}/comments", taskHandler.ListComments)
+
+			private.Get("/stats/team-summary", statsHandler.TeamSummary)
+			private.Get("/stats/top-creators", statsHandler.TopCreators)
+			private.Get("/stats/invalid-assignees", statsHandler.InvalidAssignees)
 		})
 	})
 

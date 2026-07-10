@@ -108,3 +108,26 @@ func toTaskResponse(t *domain.Task) taskResponse {
 		CompletedAt: t.CompletedAt, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
 	}
 }
+
+type teamSummaryResponse struct {
+	TeamID        int64  `json:"team_id"`
+	TeamName      string `json:"team_name"`
+	Members       int64  `json:"members"`
+	DoneLast7Days int64  `json:"done_last_7_days"`
+}
+
+type topCreatorResponse struct {
+	TeamID       int64  `json:"team_id"`
+	TeamName     string `json:"team_name"`
+	UserID       int64  `json:"user_id"`
+	UserName     string `json:"user_name"`
+	TasksCreated int64  `json:"tasks_created"`
+	Rank         int    `json:"rank"`
+}
+
+type invalidAssigneeResponse struct {
+	TaskID     int64  `json:"task_id"`
+	Title      string `json:"title"`
+	TeamID     int64  `json:"team_id"`
+	AssigneeID int64  `json:"assignee_id"`
+}

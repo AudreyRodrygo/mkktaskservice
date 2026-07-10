@@ -40,3 +40,9 @@ type TaskCache interface {
 	SetList(ctx context.Context, f domain.TaskFilter, tasks []domain.Task, total int64)
 	InvalidateTeam(ctx context.Context, teamID int64)
 }
+
+type StatsRepository interface {
+	TeamSummary(ctx context.Context) ([]domain.TeamSummary, error)
+	TopCreators(ctx context.Context) ([]domain.TopCreator, error)
+	InvalidAssignees(ctx context.Context) ([]domain.InvalidAssignee, error)
+}
