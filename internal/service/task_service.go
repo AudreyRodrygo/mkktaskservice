@@ -71,10 +71,15 @@ func (s *TaskService) Create(ctx context.Context, userID int64, teamID int64, ti
 	if err != nil {
 		return nil, fmt.Errorf("create task: %w", err)
 	}
-	t.ID = id
+
+	// перечитываем: created_at/updated_at проставляет база
+	created, err := s.tasks.GetByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("create task: %w", err)
+	}
 
 	s.invalidate(ctx, teamID)
-	return t, nil
+	return created, nil
 }
 
 func (s *TaskService) List(ctx context.Context, userID int64, f domain.TaskFilter) ([]domain.Task, int64, error) {
