@@ -22,6 +22,7 @@ import (
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/handler"
 	appmw "github.com/Audrey_Rodrygo/mkktaskservice/internal/middleware"
 	mysqlrepo "github.com/Audrey_Rodrygo/mkktaskservice/internal/repository/mysql"
+	redisrepo "github.com/Audrey_Rodrygo/mkktaskservice/internal/repository/redis"
 	"github.com/Audrey_Rodrygo/mkktaskservice/internal/service"
 	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/email"
 	"github.com/Audrey_Rodrygo/mkktaskservice/pkg/jwt"
@@ -79,7 +80,8 @@ func main() {
 
 	authService := service.NewAuthService(userRepo, tokens)
 	teamService := service.NewTeamService(teamRepo, userRepo, emailSender)
-	taskService := service.NewTaskService(taskRepo, teamRepo, commentRepo, service.NoopTaskCache{})
+	taskCache := redisrepo.NewTaskCache(rdb, cfg.Cache.TaskListTTL)
+	taskService := service.NewTaskService(taskRepo, teamRepo, commentRepo, taskCache)
 	statsService := service.NewStatsService(mysqlrepo.NewStatsRepo(db))
 
 	authHandler := handler.NewAuthHandler(authService, validate)
